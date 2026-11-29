@@ -112,6 +112,31 @@ struct ScatterPlot: View {
 
 // MARK: - headline results
 
+/// The clearest of the 4 already-recorded signal combinations (out-of-chest/best-direction
+/// axis x 1-20/5-40 Hz band), by heartbeat ratio before the pulse. Report only (method 2.3
+/// draft, 29 Nov 2026): does not change the official grade, which still uses the fixed
+/// combination (method 2.2). Shown so a weak fixed-combination result can be checked against
+/// the best one already captured, with no new recording and no new sensor.
+struct BestDirectionLine: View {
+    let r: AnalysisResult
+
+    var best: BandLock? { r.locks.max(by: { $0.ratio < $1.ratio }) }
+    var fixedUsed: BandLock? { r.locks.first(where: { $0.used == true }) }
+
+    var body: some View {
+        if let b = best, let f = fixedUsed, b.band != f.band || b.axis != f.axis {
+            VStack(alignment: .leading, spacing: 2) {
+                ResultLine(label: "Clearest signal (report only)",
+                           value: "\(axisLabel(b.axis)) · \(b.band): ratio \(fmt(b.ratio))", ok: nil)
+                Text("The official grade above uses \(axisLabel(f.axis)) · \(f.band) (ratio \(fmt(f.ratio))), method 2.2. This line only reports which already-recorded signal was clearest; it does not change the grade.")
+                    .font(.caption2).foregroundColor(.secondary)
+            }
+        }
+    }
+
+    func axisLabel(_ a: String?) -> String { a == "pca" ? "best-direction axis" : "out-of-chest axis" }
+}
+
 struct VerdictRows: View {
     let r: AnalysisResult
 
@@ -131,6 +156,7 @@ struct VerdictRows: View {
                     }
                     ResultLine(label: "Placement", value: Analyzer.placementName(r.placement)
                                + ((r.extended ?? false) ? " · extended to 60 s" : ""), ok: nil)
+                    BestDirectionLine(r: r)
                 }
                 ResultLine(label: "Heart rate (finger / chest)", value: hrText, ok: nil)
                 ResultLine(label: "Finger beats passing quality", value: "\(r.nPpgOk) / \(r.nBeats)",
