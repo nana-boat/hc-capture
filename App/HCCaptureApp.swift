@@ -18,7 +18,7 @@ enum AppInfo {
 // MARK: - look (0.4.2: minimal, one accent colour; a full design comes later)
 
 enum Theme {
-    static let accent = Color(red: 15 / 255, green: 118 / 255, blue: 110 / 255)   // teal #0F766E
+    static var accent: Color { ThemeStore.shared.theme.accent }   // follows the chosen theme
     static let warn = Color(red: 180 / 255, green: 83 / 255, blue: 9 / 255)       // amber #B45309
     static let bg = Color(UIColor.systemGroupedBackground)
     static let card = Color(UIColor.secondarySystemGroupedBackground)

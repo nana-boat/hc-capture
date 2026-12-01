@@ -132,6 +132,16 @@ struct RemindersTabView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
+                    HStack(spacing: 12) {
+                        Image(systemName: "bell.badge.fill").font(.system(size: 28)).foregroundColor(t.onAccent)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Stay on track!").font(.headline).foregroundColor(t.onAccent)
+                            Text("Set reminders for regular measurements.").font(.caption).foregroundColor(t.onAccent.opacity(0.85))
+                        }
+                        Spacer()
+                    }
+                    .padding(16).background(t.accent).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+
                     if store.authStatus == .denied {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("Notifications are off for HyperChat").font(.callout.weight(.semibold)).foregroundColor(t.text)
@@ -237,7 +247,7 @@ struct ReminderEditorView: View {
                             if days.contains(d) { days.remove(d) } else { days.insert(d) }
                         } label: {
                             Text(Reminder.weekdaySymbols[d - 1]).font(t.mono(11, weight: .semibold))
-                                .foregroundColor(days.contains(d) ? t.bg : t.text)
+                                .foregroundColor(days.contains(d) ? t.onAccent : t.text)
                                 .frame(width: 40, height: 40)
                                 .background(days.contains(d) ? t.accent : t.bg2)
                                 .clipShape(Circle())
