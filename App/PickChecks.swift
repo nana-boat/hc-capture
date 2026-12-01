@@ -141,7 +141,7 @@ enum PickChecks {
         let tmplFull = DSP.columnMedian(full)
         guard let fullPair = gyroPair(tmplFull, windowStartMs: windowStartMs, fs: fs) else { return r }
         var odd: [[Double]] = [], even: [[Double]] = []
-        for (i, row) in full.enumerated() { (i % 2 == 0 ? even : odd).append(row) }
+        for (i, row) in full.enumerated() { if i % 2 == 0 { even.append(row) } else { odd.append(row) } }
         let oddPair = odd.count >= 3 ? gyroPair(DSP.columnMedian(odd), windowStartMs: windowStartMs, fs: fs) : nil
         let evenPair = even.count >= 3 ? gyroPair(DSP.columnMedian(even), windowStartMs: windowStartMs, fs: fs) : nil
         let clear = oddPair != nil && evenPair != nil
