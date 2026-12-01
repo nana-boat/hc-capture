@@ -4,7 +4,7 @@ import UIKit
 @main
 struct HCCaptureApp: App {
     var body: some Scene {
-        WindowGroup { ContentView() }
+        WindowGroup { RootShell() }
     }
 }
 
