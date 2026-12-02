@@ -2,8 +2,8 @@ import SwiftUI
 
 // MARK: - HyperChat shell: the consumer-facing app around HC Capture.
 //
-// Looks are switchable from More > Change theme. "HyperChat Purple" (cards layout) is the default.
-// The five earlier looks (dial layout) stay as options.
+// One look: "HyperChat Purple". A Dark Mode switch (More > Dark Mode) swaps it to a dark palette;
+// everything else about the look (layout, type, spacing) stays the same in both.
 // Everything shown is either a real number HC Capture measured, or an honest "later" note.
 // There is NO blood pressure number anywhere: that calculation (cuff calibration) is not built yet.
 // Where it will go, the screens say "Needs calibration".
@@ -29,64 +29,30 @@ struct Palette {
 }
 
 enum AppTheme: String, CaseIterable, Identifiable {
-    case hyperPurple, midnightClinical, pureWhiteLab, softSage, graphiteOrange, editorialIvory
+    case hyperPurple
     var id: String { rawValue }
 
     static let defaultTheme: AppTheme = .hyperPurple
 
-    var title: String {
-        switch self {
-        case .hyperPurple: return "HyperChat Purple"
-        case .midnightClinical: return "Midnight Clinical"
-        case .pureWhiteLab: return "Pure White Lab"
-        case .softSage: return "Soft Sage"
-        case .graphiteOrange: return "Graphite + Orange"
-        case .editorialIvory: return "Editorial Ivory"
-        }
-    }
+    var title: String { "HyperChat Purple" }
+    var subtitle: String { isDark ? "Dark mode" : "Light mode" }
 
-    var subtitle: String {
-        switch self {
-        case .hyperPurple: return "Lavender and purple, soft cards (default)"
-        case .midnightClinical: return "Navy and cyan, calm and clinical"
-        case .pureWhiteLab: return "White with a red accent, sharp"
-        case .softSage: return "Off-white and green, calm"
-        case .graphiteOrange: return "Dark grey and orange, bold"
-        case .editorialIvory: return "Cream and crimson, serif"
-        }
-    }
-
-    var layout: ShellLayout { self == .hyperPurple ? .cards : .dial }
-    var isDark: Bool { self == .midnightClinical || self == .graphiteOrange }
-    var usesSerif: Bool { self == .editorialIvory }
+    var layout: ShellLayout { .cards }
+    /// Driven by the Dark Mode switch in More, not by which case this is (there's only one case).
+    var isDark: Bool { ThemeStore.shared.darkModeOn }
+    var usesSerif: Bool { false }
 
     var palette: Palette {
-        switch self {
-        case .hyperPurple:
-            return Palette(bg: hexColor(0xF1EDFC), bg2: hexColor(0xFFFFFF), bg3: hexColor(0xE7E0FA),
-                           text: hexColor(0x1F1B3B), textDim: hexColor(0x5A5679), textFaint: hexColor(0x8E8AA8),
-                           accent: hexColor(0x5B2EC2))
-        case .midnightClinical:
-            return Palette(bg: hexColor(0x0A1128), bg2: hexColor(0x122047), bg3: hexColor(0x1A2A52),
-                           text: hexColor(0xE8F1FF), textDim: hexColor(0xA9C2E8), textFaint: hexColor(0x6F84AD),
-                           accent: hexColor(0x5DE4FF))
-        case .pureWhiteLab:
-            return Palette(bg: hexColor(0xFAFAFA), bg2: hexColor(0xFFFFFF), bg3: hexColor(0xF0F0F0),
-                           text: hexColor(0x111111), textDim: hexColor(0x555555), textFaint: hexColor(0x888888),
-                           accent: hexColor(0xD6273E))
-        case .softSage:
-            return Palette(bg: hexColor(0xF3F0E8), bg2: hexColor(0xE7E2D4), bg3: hexColor(0xDDD7C5),
-                           text: hexColor(0x24402F), textDim: hexColor(0x4F6056), textFaint: hexColor(0x6E7A66),
-                           accent: hexColor(0x3A5A44))
-        case .graphiteOrange:
-            return Palette(bg: hexColor(0x1C1C1E), bg2: hexColor(0x242426), bg3: hexColor(0x2C2C2E),
-                           text: hexColor(0xF0F0F0), textDim: hexColor(0xB0B0B0), textFaint: hexColor(0x808080),
-                           accent: hexColor(0xFF6A1A))
-        case .editorialIvory:
-            return Palette(bg: hexColor(0xF6EFE4), bg2: hexColor(0xEFE4D0), bg3: hexColor(0xE6D8BD),
-                           text: hexColor(0x2A1A14), textDim: hexColor(0x5A4335), textFaint: hexColor(0x8A6A5A),
-                           accent: hexColor(0x7A1F2B))
+        if isDark {
+            // Dark variant of the same purple: deep purple-black background, lighter purple accent
+            // so it still has enough contrast to read as a button/highlight on a dark page.
+            return Palette(bg: hexColor(0x16122B), bg2: hexColor(0x201A3D), bg3: hexColor(0x2A2250),
+                           text: hexColor(0xEDE9FB), textDim: hexColor(0xB8AFE0), textFaint: hexColor(0x8A80B8),
+                           accent: hexColor(0x9B7CF0))
         }
+        return Palette(bg: hexColor(0xF1EDFC), bg2: hexColor(0xFFFFFF), bg3: hexColor(0xE7E0FA),
+                       text: hexColor(0x1F1B3B), textDim: hexColor(0x5A5679), textFaint: hexColor(0x8E8AA8),
+                       accent: hexColor(0x5B2EC2))
     }
 
     var bg: Color { palette.bg }
@@ -97,7 +63,7 @@ enum AppTheme: String, CaseIterable, Identifiable {
     var textFaint: Color { palette.textFaint }
     var accent: Color { palette.accent }
     var accentDim: Color { accent.opacity(0.55) }
-    var onAccent: Color { isDark ? bg : Color.white }
+    var onAccent: Color { isDark ? hexColor(0x16122B) : Color.white }
     var line: Color { isDark ? Color.white.opacity(0.08) : Color.black.opacity(0.07) }
     var good: Color { hexColor(0x1F9D55) }
     var warn: Color { hexColor(0xD97706) }
@@ -115,13 +81,17 @@ enum AppTheme: String, CaseIterable, Identifiable {
     }
 }
 
-/// Holds the chosen theme and saves it, so it survives relaunch. Shared by every tab.
+/// Holds the theme and the Dark Mode switch, and saves both so they survive relaunch. Shared by every tab.
 final class ThemeStore: ObservableObject {
     static let shared = ThemeStore()
     private let key = "hc_app_theme_v2"
+    private let darkKey = "hc_dark_mode_v1"
 
     @Published var theme: AppTheme {
         didSet { UserDefaults.standard.set(theme.rawValue, forKey: key) }
+    }
+    @Published var darkModeOn: Bool {
+        didSet { UserDefaults.standard.set(darkModeOn, forKey: darkKey) }
     }
 
     private init() {
@@ -130,6 +100,7 @@ final class ThemeStore: ObservableObject {
         } else {
             theme = .defaultTheme
         }
+        darkModeOn = UserDefaults.standard.bool(forKey: darkKey)
     }
 }
 
@@ -497,9 +468,13 @@ struct MoreTabView: View {
                             MoreRow(t: t, icon: "doc.text", title: "Reports", note: "", chevron: true)
                         }.buttonStyle(.plain)
                         Divider().background(t.line)
-                        NavigationLink(destination: ThemePickerView()) {
-                            MoreRow(t: t, icon: "paintpalette", title: "Change theme", note: t.title, chevron: true)
-                        }.buttonStyle(.plain)
+                        HStack(spacing: 12) {
+                            Image(systemName: "moon.stars").foregroundColor(t.accent).frame(width: 22)
+                            Text("Dark Mode").font(.callout).foregroundColor(t.text)
+                            Spacer()
+                            Toggle("", isOn: $themeStore.darkModeOn).labelsHidden().tint(t.accent)
+                        }
+                        .padding(.vertical, 12)
                         Divider().background(t.line)
                         NavigationLink(destination: PrivacyView()) {
                             MoreRow(t: t, icon: "lock.shield", title: "Data & Privacy", note: "", chevron: true)
@@ -575,61 +550,3 @@ struct PrivacyView: View {
     }
 }
 
-// MARK: - theme picker
-
-struct ThemeSwatch: View {
-    let theme: AppTheme
-    let selected: Bool
-
-    var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Text(theme.title).font(.caption.weight(.semibold)).foregroundColor(theme.accent)
-                Spacer()
-                if selected { Image(systemName: "checkmark.circle.fill").foregroundColor(theme.accent) }
-            }
-            .padding(10)
-            .background(theme.bg2)
-
-            VStack(spacing: 4) {
-                Text("72").font(Font.system(size: 26, weight: .bold, design: .rounded)).foregroundColor(theme.text)
-                Text("bpm · good signal").font(.system(size: 10)).foregroundColor(theme.accent)
-                Text("Measure").font(.system(size: 10, weight: .semibold))
-                    .foregroundColor(theme.onAccent)
-                    .padding(.horizontal, 14).padding(.vertical, 5)
-                    .background(theme.accent).clipShape(Capsule())
-                    .padding(.top, 6)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 16)
-            .background(theme.bg)
-
-            Text(theme.subtitle).font(.caption2).foregroundColor(theme.textFaint)
-                .padding(10).frame(maxWidth: .infinity, alignment: .leading)
-                .background(theme.bg2)
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(selected ? theme.accent : theme.line, lineWidth: selected ? 2 : 1))
-    }
-}
-
-struct ThemePickerView: View {
-    @ObservedObject private var themeStore = ThemeStore.shared
-
-    var body: some View {
-        let t = themeStore.theme
-        ScrollView {
-            VStack(spacing: 14) {
-                ForEach(AppTheme.allCases) { theme in
-                    Button { themeStore.theme = theme } label: {
-                        ThemeSwatch(theme: theme, selected: theme == themeStore.theme)
-                    }
-                }
-            }
-            .padding(16)
-        }
-        .background(t.bg.ignoresSafeArea())
-        .navigationTitle("Change theme")
-        .navigationBarTitleDisplayMode(.inline)
-    }
-}
