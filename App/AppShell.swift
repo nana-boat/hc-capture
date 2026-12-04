@@ -438,6 +438,7 @@ struct MoreTabView: View {
     @State private var showDev = false
     @State private var shareTarget: ShareTarget?
     @State private var zipping = false
+    @State private var showResearchCollection = false
 
     var body: some View {
         let t = themeStore.theme
@@ -495,6 +496,20 @@ struct MoreTabView: View {
                         .shellCard(t, padding: 14)
                     }
                     .buttonStyle(.plain)
+
+                    Button { showResearchCollection = true } label: {
+                        HStack {
+                            Image(systemName: "person.3.sequence").foregroundColor(t.accent)
+                            Text("Research data collection").font(t.mono(12)).foregroundColor(t.text)
+                            Spacer()
+                            Text("DEV").font(t.mono(9)).foregroundColor(t.accent)
+                                .padding(.horizontal, 6).padding(.vertical, 2)
+                                .overlay(Capsule().stroke(t.accentDim))
+                            Image(systemName: "chevron.right").font(.caption2).foregroundColor(t.textFaint)
+                        }
+                        .shellCard(t, padding: 14)
+                    }
+                    .buttonStyle(.plain)
                 }
                 .padding(20)
             }
@@ -502,6 +517,7 @@ struct MoreTabView: View {
             .navigationTitle("More")
         }
         .fullScreenCover(isPresented: $showDev) { ContentView() }
+        .sheet(isPresented: $showResearchCollection) { ResearchDataCollectionView() }
         .sheet(item: $shareTarget) { item in ActivityView(items: [item.url]) }
     }
 
