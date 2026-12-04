@@ -36,6 +36,13 @@ struct Grade: Codable {
     var method: String?             // "2.1" from app 0.4.1 (nil = graded by an older version)
     var ptt1to20Ms: Double?         // 2.1: same fixed method at 1-20 Hz (must be within 10 ms)
     var ptt45Ms: Double?            // 2.1: same fixed method on the first 45 s only (longer recordings)
+    // 2.2 (4 Dec 2026): report-only SCG+gyro fused PTT (SCGGyroFusion.swift). Computed only when the
+    // gyro check is clear; nil otherwise. Does NOT change `good`, `reasons`, or `pttMedianMs` -- this
+    // is a second, additional number shown alongside the existing one, to be judged on NEW recordings
+    // before it ever replaces anything the app already reports.
+    var fusedPttMs: Double?
+    var fusionAccelWeightPct: Double?
+    var fusionGyroWeightPct: Double?
 }
 
 struct StreamRate: Codable {
@@ -1415,6 +1422,23 @@ enum Analyzer {
                         let res = PickChecks.evaluate(gyroRows: gyroRows, winA: a, winB: b, fs: fsHi,
                                                       windowStartMs: windowStartMs, rawCandidates: candidates, pMs: pMs)
                         pickNote = res.note
+                        // SCG+gyro fusion (4 Dec 2026, report-only): only when the gyro's own pick is
+                        // "clear" (odd/even halves agree). Shifts the existing median PTT by the same
+                        // amount the fusion shifts the single-ensemble AO estimate, so the fused number
+                        // stays on the same scale as pttMedianMs. Does not touch g.good or g.reasons --
+                        // judged on NEW recordings before it ever becomes the reported value.
+                        if res.clear, let gJ = res.gJms, g.pttMedianMs.isFinite {
+                            let sdGyro = res.gyroSdMs ?? g.pttSpreadMs
+                            let fusion = SCGGyroFusion.fuseBeat(accelTime: pMs / 1000.0, gyroTime: gJ / 1000.0,
+                                                                sdAccelMs: g.pttSpreadMs, sdGyroMs: sdGyro)
+                            let deltaMs = (fusion.fusedTime * 1000.0) - pMs
+                            g.fusedPttMs = g.pttMedianMs + deltaMs
+                            g.fusionAccelWeightPct = fusion.usedWeights.accel * 100
+                            g.fusionGyroWeightPct = fusion.usedWeights.gyro * 100
+                            let fusedNote = String(format: "SCG+gyro fused PTT: %.1f ms (accel weight %.0f%%, gyro weight %.0f%%; original %.1f ms) -- report-only",
+                                                   g.fusedPttMs ?? .nan, g.fusionAccelWeightPct ?? 0, g.fusionGyroWeightPct ?? 0, g.pttMedianMs)
+                            pickNote = (pickNote.map { $0 + "; " } ?? "") + fusedNote
+                        }
                     }
                 }
             }
@@ -1606,6 +1630,9 @@ enum Analyzer {
                     let b = g.ptt1to20Ms.map { f1($0) } ?? "–"
                     let w = g.ptt45Ms.map { f1($0) } ?? "not needed"
                     L.append("  2.1 checks: 1-20 Hz PTT \(b) ms, first 45 s PTT \(w) ms (each must be within \(f1(agreeMaxMs)) ms)")
+                }
+                if let fp = g.fusedPttMs {
+                    L.append("  SCG+gyro fused PTT: \(f1(fp)) ms (accel \(Int(g.fusionAccelWeightPct ?? 0))%, gyro \(Int(g.fusionGyroWeightPct ?? 0))%) -- report-only, not used for the grade or the official PTT")
                 }
                 for r in g.reasons { L.append("  - \(r)") }
             }

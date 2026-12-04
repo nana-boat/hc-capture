@@ -106,6 +106,8 @@ enum PickChecks {
         var clear = false
         var gJms: Double?
         var gIms: Double?
+        var gyroSdMs: Double?         // half the odd/even gJ disagreement -- a rough per-recording steadiness
+                                       // proxy for the gyro pick, used to weight SCG+gyro fusion (4 Dec 2026)
         var gyroAOms: Double?        // latest candidate at or before gJ + 5 ms
         var gyroFlag = false         // clear AND the gyro's AO is more than 10 ms from P
         var orderFlagged = false
@@ -149,6 +151,9 @@ enum PickChecks {
         r.clear = clear
         r.gJms = fullPair.gJ
         r.gIms = fullPair.gI
+        if let op = oddPair, let ep = evenPair {
+            r.gyroSdMs = abs(op.gJ - ep.gJ) / 2.0
+        }
         r.orderFlagged = orderFlag(candidates, pMs: pMs)
         if r.sameEvent {
             r.note = "the two bumps are under 20 ms apart — one valve-opening event, not an ambiguity; kept the original pick"
